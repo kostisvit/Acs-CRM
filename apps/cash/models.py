@@ -131,7 +131,6 @@ class CashRegister(TimeStampedModel):
         ACTIVE = "active", "Σε λειτουργία"
         INACTIVE = "inactive", "Ανενεργή"
         REPAIR = "repair", "Σε επισκευή"
-        RETIRED = "retired", "Αποσυρμένη"
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -167,10 +166,12 @@ class CashRegister(TimeStampedModel):
         null=True,
         blank=True,
     )
+    cash_estiasi = models.BooleanField(verbose_name="Ταμειακή Εστίασης",default=False)
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
         default=Status.ACTIVE,
+        verbose_name="Κατάσταση",
     )
     notes = models.TextField(blank=True)
     source_id = models.UUIDField(
