@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .delete import task_delete
 from .export import export_ergasies
 from .task_import import download_task_import_template, task_excel_import
 from .views import (
@@ -41,7 +42,8 @@ urlpatterns = [
          views.TaskCreateView.as_view(), name="task_create"),
     path("task/detail/<uuid:pk>/",
          views.TaskListUpdateView.as_view(), name="task_update"),
-     path("tasks/<uuid:pk>/copy/", views.copy_task, name="task_copy"),
+     path("tasks/<uuid:pk>/delete", task_delete, name="task_delete"),
+    path("tasks/<uuid:pk>/copy/", views.copy_task, name="task_copy"),
     path("load-employees/",
          views.load_employees, name="load_employees"),
     path("import/tasks", task_excel_import, name="task_excel_import"),

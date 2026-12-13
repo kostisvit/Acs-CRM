@@ -70,29 +70,42 @@
         </svg>
     </a>
 
-        <!-- Delete Task -->
-        <a
-        href="#"
-        class="rounded-md p-2 text-slate-400 transition
-               hover:bg-indigo-100 hover:text-red-600"
-        title="Διαγραφή εργασίας"
-        aria-label="Διαγραφή εργασίας"
+
+
+    <!-- Delete Task -->
+    <form
+        method="POST"
+        action="{% url 'organizations:task_delete' task.pk %}"
+        onsubmit="return confirmDelete(event, this);"
+        class="inline"
     >
-        <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke-width="1.8"
-        stroke="currentColor"
-        class="h-5 w-5"
-    >
-        <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M6 7.5h12m-10.5 0v11.25A1.5 1.5 0 0 0 9 20.25h6a1.5 1.5 0 0 0 1.5-1.5V7.5m-8.25 0V5.25A1.5 1.5 0 0 1 9.75 3.75h4.5a1.5 1.5 0 0 1 1.5 1.5V7.5m-6 3v6m4.5-6v6"
-        />
-    </svg>
-    </a>
+        {% csrf_token %}
+
+        <button
+            type="submit"
+            class="rounded-md p-2 text-slate-400 transition
+                hover:bg-indigo-100 hover:text-red-600"
+            title="Διαγραφή εργασίας"
+            aria-label="Διαγραφή εργασίας"
+        >
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="1.8"
+                stroke="currentColor"
+                class="h-5 w-5"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M6 7.5h12m-10.5 0v11.25A1.5 1.5 0 0 0 9 20.25h6a1.5 1.5 0 0 0 1.5-1.5V7.5m-8.25 0V5.25A1.5 1.5 0 0 1 9.75 3.75h4.5a1.5 1.5 0 0 1 1.5 1.5V7.5m-6 3v6m4.5-6v6"
+                />
+            </svg>
+        </button>
+    </form>
+
+
 
     <!-- Task Time -->
     <div class="text-right">
@@ -203,12 +216,28 @@
 {% endfor %}
 
 
-<!-- IMPORTANT:
-     This replaces the old Load More button after every HTMX request.
--->
-{% comment %} <div
-    id="load-more-container"
-    hx-swap-oob="outerHTML"
->
-    {% include "organizations/task/_load_more.html" %}
-</div> {% endcomment %}
+
+<script>
+    function confirmDelete(event, form) {
+        event.preventDefault();
+
+        Swal.fire({
+            title: "Διαγραφή Εργασίας;",
+            text: "Επιβεβαιώστε ότι θέλετε να διαγράψετε αυτή την εργασία. Η ενέργεια αυτή δεν μπορεί να αναιρεθεί.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Διαγραφή",
+            iconColor: "#FFC107",
+            cancelButtonText: "Ακύρωση",
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                form.submit();
+            }
+        });
+
+        return false;
+    }
+    </script>
+
