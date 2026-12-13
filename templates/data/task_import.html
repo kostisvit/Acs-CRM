@@ -72,6 +72,67 @@
       </div>
     {% endif %}
 
+<!-- Date Validation Errors -->
+
+{% if validation_errors %}
+<div class="mb-6 overflow-hidden rounded-xl border border-red-200 bg-red-50 shadow-sm">
+
+    <div class="border-b border-red-200 bg-red-100 p-5">
+        <h3 class="text-lg font-bold text-red-800">
+            Excel Validation Failed
+        </h3>
+
+        <p class="mt-2 text-sm text-red-700">
+            Found <strong>{{ validation_errors|length }}</strong>
+            validation errors.
+            Please correct them before importing.
+        </p>
+    </div>
+
+    <!-- Scrollable errors -->
+    <div class="max-h-96 overflow-y-auto overflow-x-auto">
+
+        <table class="min-w-full divide-y divide-red-200 text-sm">
+
+            <thead class="sticky top-0 z-10 bg-red-100">
+                <tr>
+                    <th class="px-4 py-3 text-left">Excel Row</th>
+                    <th class="px-4 py-3 text-left">Field</th>
+                    <th class="px-4 py-3 text-left">Entered Value</th>
+                    <th class="px-4 py-3 text-left">Error</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-red-100 bg-white">
+
+                {% for error in validation_errors %}
+                <tr class="hover:bg-red-50">
+
+                    <td class="whitespace-nowrap px-4 py-3 font-semibold">
+                        {{ error.row }}
+                    </td>
+
+                    <td class="whitespace-nowrap px-4 py-3">
+                        {{ error.field }}
+                    </td>
+
+                    <td class="px-4 py-3 font-medium text-red-700">
+                        {{ error.value }}
+                    </td>
+
+                    <td class="px-4 py-3">
+                        {{ error.error }}
+                    </td>
+
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+</div>
+{% endif %}
 
     <!-- Upload Section -->
     <form method="post" enctype="multipart/form-data">
@@ -193,7 +254,6 @@
       </div>
 
     </form>
-
 
     <!-- Preview Table -->
     {% if preview_data %}

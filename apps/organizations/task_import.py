@@ -1,9 +1,12 @@
 import datetime
+import io
 import json
 import os
+import re
 from decimal import Decimal, InvalidOperation
 
 import pandas as pd
+import xlrd
 import xlwt
 from django.conf import settings
 from django.contrib import messages
@@ -20,6 +23,139 @@ from .models import Employee, Organization, Task
 User = get_user_model()
 
 
+def parse_import_date(value):
+
+    if value is None:
+        return None
+
+    if isinstance(value, datetime.datetime):
+        return value.date()
+
+    if isinstance(value, datetime.date):
+        return value
+
+    if pd.isna(value):
+        return None
+
+    value = str(value).strip()
+
+    if not value:
+        return None
+
+    try:
+        return datetime.datetime.strptime(
+            value, "%m/%d/%Y"
+        ).date()
+
+    except ValueError as exc:
+        raise ValueError(
+            f"Invalid date '{value}'. "
+            "Required format: MM/DD/YYYY."
+        ) from exc
+
+
+
+
+def is_month_day_year_format(number_format):
+
+    if not number_format:
+        return False
+
+    fmt = str(number_format).lower().strip()
+
+    # Remove quoted text and Excel formatting instructions
+    fmt = re.sub(r'"[^"]*"', '', fmt)
+    fmt = re.sub(r'\\.', '', fmt)
+    fmt = re.sub(r'\[[^\]]*\]', '', fmt)
+
+    fmt = fmt.split(";")[0].strip()
+
+    return bool(
+        re.fullmatch(r"m{1,2}/d{1,2}/y{4}", fmt)
+    )
+
+
+def get_excel_date_formats(file_bytes, filename):
+
+    formats = {}
+
+    if filename.endswith(".xlsx"):
+
+        from openpyxl import load_workbook
+
+        workbook = load_workbook(
+            io.BytesIO(file_bytes),
+            data_only=True
+        )
+
+        ws = workbook.active
+
+        headers = [
+            str(cell.value).strip()
+            if cell.value is not None else ""
+            for cell in ws[1]
+        ]
+
+        if "importdate" in headers:
+
+            col = headers.index("importdate") + 1
+
+            for row in range(2, ws.max_row + 1):
+
+                cell = ws.cell(row, col)
+
+                formats[row - 2] = {
+                    "value": cell.value,
+                    "number_format": cell.number_format,
+                    "is_date": cell.is_date,
+                }
+
+        workbook.close()
+
+    elif filename.endswith(".xls"):
+
+        workbook = xlrd.open_workbook(
+            file_contents=file_bytes,
+            formatting_info=True
+        )
+
+        ws = workbook.sheet_by_index(0)
+
+        headers = [
+            str(ws.cell_value(0, col)).strip()
+            for col in range(ws.ncols)
+        ]
+
+        if "importdate" in headers:
+
+            col = headers.index("importdate")
+
+            for row in range(1, ws.nrows):
+
+                cell = ws.cell(row, col)
+
+                number_format = ""
+
+                if cell.xf_index is not None:
+
+                    xf = workbook.xf_list[cell.xf_index]
+
+                    fmt = workbook.format_map.get(
+                        xf.format_key
+                    )
+
+                    if fmt:
+                        number_format = fmt.format_str
+
+                formats[row - 1] = {
+                    "value": cell.value,
+                    "number_format": number_format,
+                    "is_date": (
+                        cell.ctype == xlrd.XL_CELL_DATE
+                    ),
+                }
+
+    return formats
 
 
 @login_required
@@ -92,7 +228,7 @@ def download_task_import_template(request):
         "Remote",
         "kostasvit@acsservices.gr",
         "Αγραφιώτη Αθανασία",
-        "29/09/2026",
+        "09/29/2026",
         "1.50",
         "Περιγραφή εργασίας",
         "Σημειώσεις",
@@ -154,7 +290,7 @@ def task_excel_import(request):
     form = CSVUploadForm()
 
     # ============================================================
-    # PREVIEW
+    # ΠΡΟΕΠΙΣΚΟΠΗΣΗ ΕΓΓΡΑΦΩΝ
     # ============================================================
     if request.method == "POST" and "preview" in request.POST:
 
@@ -182,39 +318,146 @@ def task_excel_import(request):
                         "Χρησιμοποιήστε αρχείο .xls ή .xlsx."
                     )
 
+                # Preserve original Excel data
+                file_bytes = excel_file.read()
+
+                # Inspect original Excel date formats
+                excel_date_cells = get_excel_date_formats(
+                    file_bytes,
+                    filename
+                )
+
                 df = pd.read_excel(
-                    excel_file,
+                    io.BytesIO(file_bytes),
                     engine=engine,
                     dtype=object
                 )
 
                 df = df.fillna("")
 
-                if "importdate" in df.columns:
 
-                    df["importdate"] = pd.to_datetime(
-                        df["importdate"],
-                        errors="coerce"
-                    ).dt.strftime("%d/%m/%Y")
+                # ============================================================
+                # VALIDATE ALL EXCEL ROWS
+                # ============================================================
+                validation_errors = []
 
-                    df["importdate"] = df["importdate"].fillna("")
+                for index, row in df.iterrows():
 
-                request.session["import_data"] = df.to_json(
-                    orient="records",
-                    date_format="iso"
-                )
+                    excel_row = index + 2
 
+                    # --------------------------------------------------------
+                    # CHECK APPLICATION (org_app)
+                    # --------------------------------------------------------
+                    org_app_value = str(row.get("org_app", "")).strip()
+
+                    if org_app_value and not OtsSoftware.objects.filter(
+                        name__iexact=org_app_value
+                    ).exists():
+
+                            validation_errors.append({
+                                "row": excel_row,
+                                "field": "org_app",
+                                "value": org_app_value,
+                                "error": (
+                                    f"Application '{org_app_value}' "
+                                    f"does not exist."
+                                ),
+                            })
+
+                    # --------------------------------------------------------
+                    # CHECK JOB TYPE
+                    # Supports either Excel header: job_type_acs or job_type
+                    # --------------------------------------------------------
+                    job_type_value = str(
+                        row.get("job_type_acs", row.get("job_type", ""))
+                    ).strip()
+
+                    if job_type_value and not JobType.objects.filter(
+                        name__iexact=job_type_value
+                    ).exists():
+
+                            validation_errors.append({
+                                "row": excel_row,
+                                "field": "job_type_acs",
+                                "value": job_type_value,
+                                "error": (
+                                    f"Job type '{job_type_value}' "
+                                    f"does not exist."
+                                ),
+                            })
+
+                    # --------------------------------------------------------
+                    # ΕΛΕΓΧΟΣ ΗΜΕΡΟΜΗΝΙΑΣ ΕΡΓΑΣΙΑΣ
+                    # --------------------------------------------------------
+                    if "importdate" in df.columns:
+
+                        value = row.get("importdate", "")
+                        cell_info = excel_date_cells.get(index, {})
+
+                        original_value = cell_info.get("value", value)
+                        number_format = cell_info.get("number_format", "")
+                        is_excel_date = cell_info.get("is_date", False)
+
+                        try:
+                            # Check original Excel date cell format
+                            if is_excel_date or isinstance(
+                                value,
+                                (datetime.datetime, datetime.date)
+                            ):
+
+                                if not is_month_day_year_format(number_format):
+                                    raise ValueError(
+                                        f"Invalid Excel date format: "
+                                        f"{number_format}. Required: MM/DD/YYYY."
+                                    )
+
+                            # Validate date
+                            parsed_date = parse_import_date(value)
+
+                            df.at[index, "importdate"] = (
+                                parsed_date.strftime("%m/%d/%Y")
+                                if parsed_date else ""
+                            )
+
+                        except ValueError as date_error:
+
+                            validation_errors.append({
+                                "row": excel_row,
+                                "field": "importdate",
+                                "value": str(original_value),
+                                "error": str(date_error),
+                            })
+
+
+                # ============================================================
+                # SAVE DATA ONLY IF ALL VALIDATIONS PASS
+                # ============================================================
+                if validation_errors:
+
+                    request.session.pop("import_data", None)
+
+                else:
+
+                    request.session["import_data"] = df.to_json(
+                        orient="records",
+                        date_format="iso"
+                    )
+
+
+                # ============================================================
+                # SHOW PREVIEW AND ALL VALIDATION ERRORS
+                # ============================================================
                 return render(
                     request,
                     "data/task_import.html",
                     {
                         "form": form,
-                        "preview_data": df.to_dict(
-                            orient="records"
-                        ),
-                        "show_import_button": True,
+                        "preview_data": df.to_dict(orient="records"),
+                        "validation_errors": validation_errors,
+                        "show_import_button": not bool(validation_errors),
                     },
                 )
+
 
             except Exception as e:
 
@@ -292,23 +535,18 @@ def task_excel_import(request):
                         # ==================================================
                         # APPLICATION
                         # ==================================================
-                        app_name = str(
-                            row.get("org_app", "")
-                        ).strip()
+                        app_name = str(row.get("org_app", "")).strip()
 
                         if app_name:
-
                             try:
-                                app_instance = (
-                                    OtsSoftware.objects.get(
-                                        name=app_name
-                                    )
+                                app_instance = OtsSoftware.objects.get(
+                                    name__iexact=app_name
                                 )
 
                             except OtsSoftware.DoesNotExist:
-
-                                app_instance = None
-
+                                raise ValueError(
+                                    f"Application '{app_name}' does not exist."
+                                ) from None
                         else:
                             app_instance = None
 
@@ -316,22 +554,19 @@ def task_excel_import(request):
                         # JOB TYPE
                         # ==================================================
                         job_type_name = str(
-                            row.get("job_type_acs", "")
+                            row.get("job_type_acs", row.get("job_type", ""))
                         ).strip()
 
                         if job_type_name:
-
                             try:
-                                job_type_instance = (
-                                    JobType.objects.get(
-                                        name=job_type_name
-                                    )
+                                job_type_instance = JobType.objects.get(
+                                    name__iexact=job_type_name
                                 )
 
                             except JobType.DoesNotExist:
-
-                                job_type_instance = None
-
+                                raise ValueError(
+                                    f"Job type '{job_type_name}' does not exist."
+                                ) from None
                         else:
                             job_type_instance = None
 
@@ -342,14 +577,15 @@ def task_excel_import(request):
                             row.get("employee", "")
                         ).strip().lower()
 
-                        if not employee_email:
-
+                        if not employee_email and not any(
+                            str(value).strip() for value in row.values() if value is not None
+                        ):
                             skipped_rows += 1
                             skipped_rows_data.append(row)
 
                             import_errors.append(
                                 f"❌ Γραμμή {row_number}: "
-                                f"Το πεδίο employee είναι κενό." # noqa: RUF001
+                                f"Το πεδίο υπάλληλος ACS είναι κενό." # noqa: RUF001
                             )
 
                             continue
@@ -416,39 +652,9 @@ def task_excel_import(request):
                         # ==================================================
                         # IMPORT DATE
                         # ==================================================
-                        import_date = row.get(
-                            "importdate",
-                            ""
+                        import_date = parse_import_date(
+                            row.get("importdate", "")
                         )
-
-                        if import_date:
-
-                            try:
-
-                                import_date = pd.to_datetime(
-                                    import_date,
-                                    errors="coerce"
-                                )
-
-                                if pd.isna(import_date):
-
-                                    import_date = None
-
-                                else:
-
-                                    import_date = (
-                                        import_date.date()
-                                    )
-
-                            except (
-                                ValueError,
-                                TypeError
-                            ):
-
-                                import_date = None
-
-                        else:
-                            import_date = None
 
                         # ==================================================
                         # TASK TIME
