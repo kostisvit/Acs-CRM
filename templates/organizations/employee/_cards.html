@@ -76,6 +76,13 @@
       </div>
 
       <div class="flex justify-between">
+        <span>2ο Email</span>
+        <span class="font-medium text-gray-900">
+          {{ emp.secondary_email|default:"-"  }}
+        </span>
+      </div>
+
+      <div class="flex justify-between">
         <span>Οργανισμός</span>
         <span class="font-medium text-gray-900">
           {{ emp.organization }}

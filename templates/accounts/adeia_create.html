@@ -2,23 +2,74 @@
 
 {% block content %}
 
-<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900">
-            {{ title }}
-        </h1>
+<!-- Toolbar -->
+<div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-        <p class="mt-1 text-sm text-gray-500">
-            Καταχώρηση νέας άδειας
-        </p>
+    <div class="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
+
+        <!-- Header -->
+        <div class="min-w-0">
+            <div class="flex items-center gap-3">
+                <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center
+                           rounded-xl bg-teal-50 text-teal-600"
+                >
+                    <svg
+                        class="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M17 20a4 4 0 00-8 0
+                               M13 11a4 4 0 100-8 4 4 0 000 8z
+                               M21 20a4 4 0 00-3-3.87
+                               M19 3.13a4 4 0 010 7.75"
+                        />
+                    </svg>
+                </div>
+
+                <div>
+                    <h2 class="text-lg font-semibold tracking-tight text-slate-900">
+                        Άδειες
+                    </h2>
+
+                    <p class="mt-0.5 text-sm text-slate-500">
+                        Καταχώρηση άδειας
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Actions -->
+        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+
+
+            <a
+                href="{% url 'accounts:my_leave_dashboard' %}"
+                class="group inline-flex h-10 items-center justify-center
+                       gap-2 rounded-xl
+                       bg-teal-600 px-4
+                       text-sm font-semibold text-white
+                       shadow-sm transition-all duration-200
+                       hover:bg-teal-700 hover:shadow-md
+                       focus:outline-none
+                       focus:ring-2 focus:ring-teal-500/30
+                       active:scale-[0.98]"
+            >
+                <span>Επιστροφή</span>
+            </a>
+
+        </div>
     </div>
-
-    <a href="{% url 'accounts:my_leave_dashboard' %}"
-       class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-        Επιστροφή
-    </a>
 </div>
-
+  <!-- Space between toolbar and table -->
+  <div class="mt-6"></div>
 
 <div class="mx-auto w-full max-w-3xl overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
     <div class="p-6 sm:p-8">

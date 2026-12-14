@@ -49,11 +49,7 @@ urlpatterns = [
     path("import/tasks", task_excel_import, name="task_excel_import"),
     path("download_skipped_rows/", views.download_skipped_rows, name="download_skipped_rows",),
     path("export/tasks", export_ergasies, name="export_ergasies"),
-    path(
-    "tasks/import/template/",
-    download_task_import_template,
-    name="download_task_import_template",
-),
+    path("tasks/template/download",download_task_import_template,name="download_task_import_template",),
 
 
 ]

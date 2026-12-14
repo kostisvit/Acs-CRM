@@ -4,27 +4,128 @@
 
 {% block content %}
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<!-- Toolbar -->
+<div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-<!-- Header -->
-<div class="mb-8 flex items-center justify-between">
-    <!-- Left: Title -->
-    <div>
-        <h1 class="text-3xl font-bold text-gray-900">
-            Πίνακας Αδειών
-        </h1>
-        <p class="mt-2 text-gray-600">
-            Παρακολούθηση διαθέσιμων και χρησιμοποιημένων ημερών άδειας
-        </p>
-    </div>
+    <div class="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
 
-    <!-- Right: Action Buttons -->
-    <div class="flex items-center gap-3">
-        <a href="{% url 'accounts:export_my_leaves' %}" class="rounded-lg border border-teal-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-teal-50">Export</a>
+        <!-- Header -->
+        <div class="min-w-0">
+            <div class="flex items-center gap-3">
+                <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center
+                           rounded-xl bg-teal-50 text-teal-600"
+                >
+                    <svg
+                        class="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M17 20a4 4 0 00-8 0
+                               M13 11a4 4 0 100-8 4 4 0 000 8z
+                               M21 20a4 4 0 00-3-3.87
+                               M19 3.13a4 4 0 010 7.75"
+                        />
+                    </svg>
+                </div>
 
-        <a href="{% url 'accounts:adeia_create' %}" class="rounded-lg bg-teal-300 px-5 py-2 text-sm font-semibold text-gray-900 hover:bg-teal-400">+ Νέα εγγραφή</a>
+                <div>
+                    <h2 class="text-lg font-semibold tracking-tight text-slate-900">
+                        Πίνακας Αδειών
+                    </h2>
+
+                    <p class="mt-0.5 text-sm text-slate-500">
+                        Παρακολούθηση διαθέσιμων και χρησιμοποιημένων ημερών άδειας
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Actions -->
+        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+
+
+            <!-- Export -->
+            <a
+                href="#"
+                class="inline-flex h-10 items-center justify-center gap-2
+                       rounded-xl border border-slate-200
+                       bg-white px-4
+                       text-sm font-semibold text-slate-600
+                       shadow-sm transition-all duration-200
+                       hover:border-slate-300
+                       hover:bg-slate-50
+                       hover:text-slate-900
+                       hover:shadow-md
+                       focus:outline-none
+                       focus:ring-2 focus:ring-slate-300/40
+                       active:scale-[0.98]"
+            >
+                <svg
+                    class="h-4 w-4 text-slate-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="1.8"
+                        d="M12 3v12m0 0l-4-4m4 4l4-4
+                           M5 21h14"
+                    />
+                </svg>
+
+                <span>Export</span>
+            </a>
+
+
+            <!-- New Contact -->
+            <a
+                href="{% url 'accounts:adeia_create' %}"
+                class="group inline-flex h-10 items-center justify-center
+                       gap-2 rounded-xl
+                       bg-teal-600 px-4
+                       text-sm font-semibold text-white
+                       shadow-sm transition-all duration-200
+                       hover:bg-teal-700 hover:shadow-md
+                       focus:outline-none
+                       focus:ring-2 focus:ring-teal-500/30
+                       active:scale-[0.98]"
+            >
+                <svg
+                    class="h-4 w-4 transition-transform duration-200
+                           group-hover:rotate-90"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 5v14M5 12h14"
+                    />
+                </svg>
+
+                <span>Νέα εγγραφή</span>
+            </a>
+
+        </div>
     </div>
 </div>
+  <!-- Space between toolbar and table -->
+  <div class="mt-6"></div>
+
     {% if messages %}
         <div id="messages" class="max-w-5xl mx-auto mt-6">
             {% for message in messages %}
