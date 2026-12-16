@@ -8,7 +8,7 @@ from .models import Employee, Organization, Task, Training
 @admin.register(Organization)
 class OrganizationAdmin(admin.ModelAdmin):
     list_display = ["org_name", "org_address",
-                    "org_city", "org_phone", "source_id","created","modified"]
+                    "org_city", "org_phone","org_phone","org_site","is_active", "source_id","created","modified"]
     search_fields = ["org_name", "org_address", "org_city"]
     list_filter = ["is_active"]
 
